@@ -52,13 +52,28 @@ For a new monitor, check the selected Service or pod labels, named port, metrics
 
 The [Studio API chart](https://github.com/neurwerk/k8s_stack_base/blob/main/charts/studio/api/values.yaml) disables `frontendStudio.api.monitoring.enabled` by default. When enabled, the API queries Prometheus directly. Grafana is optional. Verify the [generated configuration](https://github.com/neurwerk/k8s_stack_base/blob/main/charts/studio/api/templates/monitoring.yaml) and API rollout after changing the inventory.
 
-Compare a missing panel with its source series over the same time range. CPU and memory come from node exporter, GPU utilization from the GPU exporter, and chassis power from a separate meter. Missing measurements should appear as unavailable, not as zero.
+Compare a missing panel with its source series over the same time range. Node Exporter supplies node metrics and can publish Proxmox guest snapshots. GPU utilization comes from the GPU exporter and chassis power from a separate meter. Missing measurements are unavailable, not zero.
 
 ## Prepare the servers
 
 ### Kubernetes nodes and VMs
 
 Use the existing node exporter on Kubernetes nodes. Attach `studio_server` and `studio_server_type` through the node exporter's target relabeling rules. Match `__meta_kubernetes_pod_node_name` to one node at a time and preserve existing rules. A VM needs its own inventory entry. Measure physical power at the host, without counting the VM again.
+
+### Proxmox guests
+
+Use the physical host's private Node Exporter endpoint. Prometheus assigns `studio_server` to the host; the collector assigns `studio_vm` to each guest. In Studio set `kind: vm`, `host` to the physical ID, `node: true` and `proxmox: true`. Keep the Kubernetes node exporter for Kubernetes graphs.
+
+1. Install the [Proxmox monitoring service](https://github.com/neurwerk/k8s_stack_tooling/tree/main/services/proxmox_monitoring) on each host. Copy both `src/` files to `/usr/local/lib/neurwerk/` as root and the service and timer to `/etc/systemd/system/`. Update these files together.
+2. In `/etc/neurwerk/proxmox-vms.json` set `guests` to a map of string VM IDs to unique Studio IDs and `textfile_directory` to the exporter's textfile directory under `/run`. Keep the config root-owned and readable by `prometheus`. Ensure the directory exists after boot and is writable by `prometheus`.
+3. Check that the VirtIO balloon reports fresh statistics. For disk capacity install `qemu-guest-agent` in each Linux guest and enable its Proxmox channel. If the change is pending, schedule a graceful shutdown and start. Verify `qm agent <vmid> ping` and `qm guest cmd <vmid> get-fsinfo`. The agent enables broader management operations; review backup freeze settings before activation.
+4. Run `systemctl daemon-reload` and `systemctl enable --now neurwerk-proxmox-vms.timer`. Check the service result and `proxmox-vms.prom` after two 15-second cycles.
+
+| Reading | Collection and verification |
+| --- | --- |
+| Status, CPU and throughput | Local running QEMU guests use Proxmox resource counters. Studio shows five-minute network and disk read/write rates. A stopped guest reports status only. |
+| RAM | VirtIO `stat-total-memory` minus `stat-available-memory`. Compare with `MemTotal` and `MemAvailable` in `/proc/meminfo`. Missing or minute-old samples omit RAM rather than counting reclaimable cache as used. |
+| Disk space | Linux `guest-get-fsinfo` reports non-root `total-bytes`; subtract `used-bytes` and compare with `df -B1` **Avail**. On the host use `node_filesystem_avail_bytes`. Check `/` and each supported mount separately. An absent agent omits capacity but leaves throughput intact. |
 
 ### Private Linux hosts
 
@@ -104,6 +119,9 @@ Run the [deployment checks](upgrades.md#after-deployment) and inspect these quer
 | `up{job="studio-physical-hosts"}` | One successful series per enabled target. |
 | `min_over_time(up{job="studio-physical-hosts"}[5m])` | `1` for every observed target. Also check `count_over_time` for gaps; a minimum cannot prove that samples arrived on schedule. |
 | `count by (studio_server) (node_memory_MemTotal_bytes{studio_server!=""})` | One memory series per configured node exporter. |
+| `studio_vm_up` | One status per selected local guest. Check the parent and guest labels together. |
+| `studio_vm_filesystem_avail_bytes` | Bytes available to applications per guest and mount. Zero means full. |
+| `rate(studio_vm_disk_write_bytes_total[5m])` | Bytes written per second. Use `studio_vm_disk_read_bytes_total` for reads. |
 | `count by (studio_server) (studio_host_power_watts)` | One series per metered physical machine. |
 | `node_textfile_scrape_error` | `0` for exporters using the textfile collector. Check `time() - node_textfile_mtime_seconds` for stale or future-dated files. |
 
