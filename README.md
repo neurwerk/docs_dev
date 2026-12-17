@@ -13,6 +13,13 @@ The Neurwerk stack runs shared services and optional applications on Kubernetes.
 | Add a product or change its configuration | [Add-ons](conventions/addons.md) · [Helm templates](conventions/templates.md) · [Client configuration](conventions/clients.md) |
 | Prepare a release, operate a service or investigate a failure | [Operations](operations/README.md) |
 
+| Neurwerk | Public repositories |
+| --- | --- |
+| Platform | [Base](https://github.com/neurwerk/k8s_stack_base) · [Studio](https://github.com/neurwerk/k8s_stack_studio) · [Tooling](https://github.com/neurwerk/k8s_stack_tooling) · [PII Engine](https://github.com/neurwerk/k8s_stack_pii_engine) · [Gateway Processor](https://github.com/neurwerk/k8s_stack_agentgateway_extproc) · [API Key Bridge](https://github.com/neurwerk/k8s_stack_keycloak_api_key_bridge) · [Keycloak Theme](https://github.com/neurwerk/k8s_stack_keycloak_theme) |
+| Add-ons | [Dependency-Track](https://github.com/neurwerk/k8s_stack_addon_dependency_track) · [Dify](https://github.com/neurwerk/k8s_stack_addon_dify) · [Forgejo](https://github.com/neurwerk/k8s_stack_addon_forgejo) · [LibreChat](https://github.com/neurwerk/k8s_stack_addon_librechat) · [Neurwerk Record](https://github.com/neurwerk/k8s_stack_addon_recorder) · [Open WebUI](https://github.com/neurwerk/k8s_stack_addon_open_webui) · [Pipecat](https://github.com/neurwerk/k8s_stack_addon_pipecat) |
+| Guides and examples | [Developer documentation](https://github.com/neurwerk/docs_dev) **(this repository)** · [Example Client](https://github.com/neurwerk/k8s_stack_client_example_com) |
+| Forks | [Docling Jobkit](https://github.com/neurwerk/external_docling-jobkit) · [LibreRegistration](https://github.com/neurwerk/external_libreregistration) |
+
 ## Example: trace a Studio setting
 
 Suppose usage totals reset at the wrong time of day. Follow `frontendStudio.api.usageTimezone` across the repositories:
