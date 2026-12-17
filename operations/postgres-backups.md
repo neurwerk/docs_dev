@@ -9,7 +9,15 @@ Back up both PostgreSQL instances before a change that affects shared data. Reco
 | Auth | A compressed logical dump of all databases, roles and ownership with `pg_dumpall` | Restore the SQL into an isolated instance and verify roles, ownership and application access. |
 | Operations | A physical `pg_basebackup` archive including DocumentDB state | Restore the complete instance using the same database image and verify both PostgreSQL and DocumentDB data. |
 
-The optional [Base backup jobs](https://github.com/neurwerk/k8s_stack_base/blob/main/charts/postgres/backup/templates/backup.yaml) use physical backups for **both** instances. The [collector](https://github.com/neurwerk/k8s_stack_tooling/blob/main/src/k8s_stack_tooling/postgres/backup.py) packages the encrypted backup and encrypted manifest in a tar archive and publishes a separate checksum. Verify the archive and confirm an authorized recipient can decrypt both files. Use the physical restore procedure even for Auth when the backup came from a Job.
+The optional [Base backup Jobs](https://github.com/neurwerk/k8s_stack_base/blob/main/charts/postgres/backup/templates/backup.yaml) use physical backups for **both** instances. Use the physical restore procedure even for Auth when the backup came from a Job.
+
+## Check the selected backup chart
+
+Chart 1 writes plaintext archives. A `.tar.sha256` file does not establish encryption. Before upgrading an enabled installation, account for existing archives and any running Jobs. Chart 2 leaves older files on the retained volume, outside the new `encrypted-v1` download directory. It does not convert them.
+
+For chart 2, configure `postgresBackup.recipientConfigMap` in each selected namespace with the recipient's public `certificate.pem`. Verify the certificate with its owner and keep the private key off the cluster. Confirm the suspended template runs `postgres-backup stage` and `postgres-backup collect`. The [collector](https://github.com/neurwerk/k8s_stack_tooling/blob/main/src/k8s_stack_tooling/postgres/backup.py) encrypts the database stream and manifest before publishing the archive.
+
+Use `stack-backup` from a [Tooling checkout](https://github.com/neurwerk/k8s_stack_tooling/blob/main/docs/operations/README.md) that includes the command. `create` submits and downloads a backup. If only the transfer failed, retry `download` with the completed archive name. `verify` checks the local copy and both checksum layers offline. Confirm that an authorized recipient can decrypt both files before relying on the backup.
 
 ## Before copying data
 
