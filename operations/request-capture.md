@@ -6,6 +6,8 @@ Use temporary capture only when ordinary diagnostics cannot explain a reproducib
 
 Establish the time window, affected component and observed outcome. Compare application errors, gateway decisions and aggregate metrics. Determine whether the request reached the component under investigation. A failure earlier in the request path can leave no record there.
 
+In the reviewed Tooling checkout, run `uv run --frozen capture diagnostics --help` from `cli_tools/request_capture/` for the counter-only options. The [Tooling operations guide](https://github.com/neurwerk/k8s_stack_tooling/blob/main/docs/operations/README.md#select-the-execution-environment) lists session controls and the separate login reader.
+
 ## Decide whether to capture
 
 The [gateway processor chart](https://github.com/neurwerk/k8s_stack_base/blob/main/charts/agentgateway-extproc/values.yaml) defaults `ingressDebug.requestCapture.enabled` to `false`. Debug logging and a capture session are separate controls.
